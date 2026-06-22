@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco Delivery - Sistema de Delivery Sustentável</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Inter:wght@400;500;600&family=Pacifico&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #27ae60;
+            --primary-dark: #1e7e43;
+            --text-dark: #2c3e50;
+            --bg-light: #f4f7f6;
+            --border-light: #eaeaea;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            overflow: hidden; /* Oculta a barra de rolagem até fazer o login */
+        }
+
+        /* TELA DE CADASTRO / LOGIN (OVERLAY) */
+        #login-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100vh;
+            background-color: var(--bg-light);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .login-box {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+
+        .login-box input[type="text"], 
+        .login-box input[type="email"], 
+        .login-box input[type="date"] {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            background-color: #fafafa;
+            outline: none;
+            font-size: 15px;
+        }
+
+        /* CABEÇALHO */
+        header {
+            background-color: var(--primary-color);
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 40px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            width: 100%;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        
+        .site-logo {
+            width: 45px; height: 45px; border-radius: 50%;
+            object-fit: cover; background-color: #ffffff; border: 2px solid #ffffff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .brand-name {
+            font-family: 'Pacifico', cursive; font-size: 26px; color: #ffffff;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* NAVEGAÇÃO */
+        nav { flex-grow: 1; margin: 0 40px; overflow-x: auto; scrollbar-width: none; }
+        nav::-webkit-scrollbar { display: none; }
+        nav ul { list-style: none; display: flex; gap: 30px; width: max-content; }
+        nav ul li { white-space: nowrap; }
+        nav ul li a {
+            color: #ffffff; text-decoration: none; font-family: 'Comfortaa', sans-serif;
+            font-weight: 700; font-size: 14px; cursor: pointer; padding: 8px 16px;
+            border-radius: 20px; transition: background 0.2s;
+        }
+        nav ul li a:hover, .nav-active { background-color: rgba(255, 255, 255, 0.2); }
+
+        /* PERFIL E SALDO */
+        .header-right { display: flex; align-items: center; gap: 15px; white-space: nowrap; }
+        .balance-display { font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 16px; color: #ffffff; }
+        .profile-pic {
+            width: 42px; height: 42px; border-radius: 50%; object-fit: cover;
+            border: 2px solid #ffffff; background-color: #ffffff; cursor: pointer; transition: transform 0.2s;
+        }
+        .profile-pic:hover { transform: scale(1.1); }
+
+        /* CONTEÚDO PRINCIPAL */
+        #main-content { display: none; } /* Escondido até o login */
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+        .page { display: none; }
+        .page-active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 {
+            font-family: 'Comfortaa', sans-serif; font-size: 24px; color: var(--text-dark);
+            margin-bottom: 25px; border-left: 5px solid var(--primary-color); padding-left: 12px;
+        }
+
+        /* CARDS E GRIDS */
+        .grid-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; margin-bottom: 50px; }
+        .card {
+            background: #ffffff; border: 1px solid var(--border-light); border-radius: 16px;
+            overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: transform 0.3s, box-shadow 0.3s;
+            display: flex; flex-direction: column;
+        }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+        .card-img { width: 100%; height: 180px; object-fit: cover; }
+        .card-body { padding: 20px; display: flex; flex-direction: column; flex-grow: 1; }
+        .card-title { font-family: 'Comfortaa', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+        .card-desc { font-size: 13px; color: #7f8c8d; margin-bottom: 15px; line-height: 1.4; flex-grow: 1; }
+
+        /* BOTOES */
+        .btn-green {
+            background-color: var(--primary-color); color: #ffffff; border: none;
+            padding: 12px 20px; border-radius: 25px; font-family: 'Comfortaa', sans-serif;
+            font-weight: 700; font-size: 14px; cursor: pointer; width: 100%;
+            text-align: center; transition: background 0.2s;
+        }
+        .btn-green:hover { background-color: var(--primary-dark); }
+        .btn-back {
+            background-color: transparent; color: #7f8c8d; border: 1px solid #bdc3c7;
+            padding: 8px 18px; border-radius: 20px; cursor: pointer; font-family: 'Comfortaa', sans-serif;
+            font-size: 12px; margin-bottom: 20px; display: inline-flex; align-items: center; gap: 5px;
+        }
+
+        /* CONTADOR */
+        .countdown-wrapper {
+            background: linear-gradient(135deg, #27ae60, #2ecc71); color: #ffffff; padding: 20px;
+            border-radius: 16px; margin-bottom: 35px; display: flex; justify-content: space-between;
+            align-items: center; box-shadow: 0 4px 15px rgba(39, 174, 96, 0.2);
+        }
+        .countdown-text { font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 18px; }
+        .timer { font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: 2px; background: rgba(0,0,0,0.1); padding: 8px 20px; border-radius: 10px; }
+
+        /* FORMULÁRIOS / CONFIGURAÇÕES */
+        .config-box { background: #ffffff; border: 1px solid var(--border-light); border-radius: 16px; padding: 30px; margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+        .form-group select, .form-group input { width: 100%; padding: 12px 15px; border: 1px solid var(--border-light); border-radius: 8px; background-color: #fafafa; outline: none;}
+
+        /* PERFIL DA EMPRESA */
+        .profile-container { background: #ffffff; border: 1px solid var(--border-light); border-radius: 20px; overflow: hidden; }
+        .profile-banner { width: 100%; height: 300px; object-fit: cover; }
+        .profile-details { padding: 40px; text-align: center; }
+
+        /* MENU (CARDÁPIO SEPARADO) */
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        .menu-item { border: 1px solid var(--border-light); border-radius: 12px; padding: 20px; display: flex; justify-content: space-between; align-items: center; background: #fafafa; }
+        .menu-item-info h4 { font-family: 'Comfortaa', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+        .menu-item-info p { font-size: 13px; color: #7f8c8d; }
+        .menu-item-price { font-family: 'Comfortaa', sans-serif; font-weight: 700; color: var(--primary-color); font-size: 18px; }
+
+        /* DASHBOARD DE SALDO ALINHADO */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        .stat-card { background: #ffffff; border: 1px solid var(--border-light); border-radius: 16px; padding: 20px; text-align: left; }
+        .stat-card h3 { font-size: 13px; color: #7f8c8d; margin-bottom: 8px; text-transform: uppercase; }
+        .stat-card p { font-family: 'Comfortaa', sans-serif; font-size: 28px; font-weight: 700; color: var(--text-dark); }
+        .stat-card .highlight-stat { color: var(--primary-color); }
+
+        /* CANVAS DE GRÁFICOS */
+        .charts-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .chart-box { background: #fff; border: 1px solid var(--border-light); border-radius: 16px; padding: 20px; }
+        .chart-full { grid-column: 1 / -1; }
+    </style>
+</head>
+<body>
+
+    <div id="login-overlay">
+        <div class="login-box">
+            <img src="image.png" alt="Logo" class="site-logo" style="width: 80px; height: 80px; margin-bottom: 15px;">
+            <h1 style="font-family: 'Pacifico', cursive; color: var(--primary-color); font-size: 38px; margin-bottom: 5px;">Ecodelivery</h1>
+            <p style="color: #7f8c8d; margin-bottom: 30px;">Crie sua conta para começar</p>
+            
+            <form onsubmit="realizarCadastro(event)">
+                <input type="text" id="cad-nome" placeholder="Nome Completo" required>
+                <input type="email" id="cad-email" placeholder="E-mail" required>
+                
+                <div style="text-align: left; margin-bottom: 15px;">
+                    <label style="font-size: 12px; color: #7f8c8d; margin-left: 5px;">Data de Nascimento</label>
+                    <input type="date" id="cad-data" required style="margin-bottom: 0;">
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 25px; text-align: left;">
+                    <input type="checkbox" id="termos" required style="width: 20px; height: 20px; cursor: pointer;">
+                    <label for="termos" style="font-size: 13px; cursor: pointer;">Eu concordo com os Termos de Serviço do site.</label>
+                </div>
+
+                <button type="submit" class="btn-green" style="padding: 18px; font-size: 16px;">Cadastrar e Entrar</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-content">
+        <header>
+            <div class="header-left">
+                <img src="image.png" alt="Logo Ecodelivery" class="site-logo">
+                <div class="brand-name">Ecodelivery</div>
+            </div>
+            <nav>
+                <ul>
+                    <li><a onclick="switchPage('home')" id="nav-home" class="nav-active" data-i18n="nav_home">Página Inicial</a></li>
+                    <li><a onclick="switchPage('promocoes')" id="nav-promocoes" data-i18n="nav_promos">Promoções do Dia</a></li>
+                    <li><a onclick="switchPage('config')" id="nav-config" data-i18n="nav_config">Configurações</a></li>
+                    <li><a onclick="switchPage('saldo')" id="nav-saldo" data-i18n="nav_saldo">Meu Saldo</a></li>
+                </ul>
+            </nav>
+            <div class="header-right">
+                <span class="balance-display" id="user-balance-text">Saldo: R$ 45,50</span>
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150" alt="Perfil" class="profile-pic" id="user-avatar" onclick="switchPage('perfil')" title="Acessar Meu Perfil">
+            </div>
+        </header>
+
+        <div class="container">
+
+            <section id="page-home" class="page page-active">
+                <h2 data-i18n="recommended_title">Recomendações para Você</h2>
+                <p style="color: #7f8c8d; font-size: 14px; margin-top: -15px; margin-bottom: 25px;" data-i18n="history_base">Baseado no seu histórico de pedidos frequentes.</p>
+                <div class="grid-layout" id="recommendations-container"></div>
+
+                <h2 data-i18n="promos_today">Ofertas Imperdíveis</h2>
+                <div class="grid-layout" id="home-promos-container"></div>
+            </section>
+
+            <section id="page-promocoes" class="page">
+                <div class="countdown-wrapper">
+                    <span class="countdown-text" data-i18n="countdown_label">As Promoções do Dia Atualizam em:</span>
+                    <div class="timer" id="countdown-timer">00:00:00</div>
+                </div>
+                <h2 data-i18n="promos_exclusive">Promoções Especiais do Dia</h2>
+                <div class="grid-layout" id="daily-promos-container"></div>
+            </section>
+
+            <section id="page-config" class="page">
+                <h2 data-i18n="nav_config">Configurações</h2>
+                <div class="config-box">
+                    <div class="form-group">
+                        <label data-i18n="select_lang">Idioma do Site</label>
+                        <select id="language-selector" onchange="changeLanguage(this.value)">
+                            <option value="pt-br">Português (Brasil)</option>
+                            <option value="pt-pt">Português (Portugal)</option>
+                            <option value="en">English (US)</option>
+                            <option value="es">Español</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="info_title">Informações da Conta</label>
+                        <input type="text" id="display-email" value="" disabled style="color: #95a5a6;">
+                    </div>
+                    <button class="btn-green" style="background-color: #e74c3c; width: max-content; padding: 10px 30px;" onclick="location.reload()" data-i18n="logout">Sair da Conta</button>
+                </div>
+
+                <h2 data-i18n="privacy_title">Política de Privacidade</h2>
+                <div class="config-box" style="background: #f8f9fa; border-left: 4px solid var(--primary-color);">
+                    <p style="font-size: 14px; color: #555; line-height: 1.6;" data-i18n="privacy_text">
+                        No Ecodelivery, levamos a sua privacidade a sério. Coletamos dados básicos de localização e histórico de pedidos exclusivamente para recomendar as melhores empresas ecológicas da sua região e calcular os benefícios do seu Cashback. As fotos e informações do perfil servem unicamente para personalização da sua conta local.
+                    </p>
+                </div>
+            </section>
+
+            <section id="page-saldo" class="page">
+                <h2 data-i18n="nav_saldo">Meu Saldo & Histórico</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3 data-i18n="stat_current_balance">Saldo Atual</h3>
+                        <p class="highlight-stat">R$ 45,50</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 data-i18n="stat_returned">Embalagens Devolvidas</h3>
+                        <p>32</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 data-i18n="stat_month_earned">Cashback do Mês</h3>
+                        <p class="highlight-stat">R$ 15,00</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 data-i18n="stat_spent">Gastos do Mês</h3>
+                        <p style="color: #e74c3c;">R$ 240,00</p>
+                    </div>
+                </div>
+
+                <h2 data-i18n="analytics_title">Análise Financeira</h2>
+                <div class="charts-container">
+                    <div class="chart-box"><canvas id="gastosChart"></canvas></div>
+                    <div class="chart-box"><canvas id="cashbackChart"></canvas></div>
+                    <div class="chart-box chart-full"><canvas id="combinedChart"></canvas></div>
+                </div>
+            </section>
+
+            <section id="page-perfil" class="page">
+                <button class="btn-back" onclick="switchPage('home')">← Voltar</button>
+                <h2 data-i18n="my_profile">Meu Perfil</h2>
+                <div class="config-box" style="display: flex; gap: 40px; align-items: flex-start;">
+                    <div style="text-align: center;">
+                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150" id="profile-preview" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary-color);">
+                    </div>
+                    <div style="flex-grow: 1;">
+                        <div class="form-group">
+                            <label>Nome Completo</label>
+                            <input type="text" id="display-nome" value="">
+                        </div>
+                        <div class="form-group">
+                            <label>URL da Foto de Perfil</label>
+                            <input type="text" value="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150" onchange="document.getElementById('profile-preview').src = this.value; document.getElementById('user-avatar').src = this.value;">
+                        </div>
+                        <div class="form-group">
+                            <label>Data de Nascimento</label>
+                            <input type="date" id="display-data" value="">
+                        </div>
+                        <button class="btn-green" style="width: max-content; padding: 12px 40px;">Salvar Alterações</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="page-empresa" class="page">
+                <button class="btn-back" onclick="switchPage('home')">← Voltar</button>
+                <div id="company-profile-wrapper"></div>
+            </section>
+
+            <section id="page-menu" class="page">
+                <button class="btn-back" id="btn-back-to-profile">← Voltar</button>
+                <div id="company-menu-wrapper"></div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        // LÓGICA DO CADASTRO INICIAL
+        function realizarCadastro(event) {
+            event.preventDefault(); // Impede a página de recarregar
+            
+            // Pega os dados preenchidos
+            const nome = document.getElementById('cad-nome').value;
+            const email = document.getElementById('cad-email').value;
+            const dataNasc = document.getElementById('cad-data').value;
+            
+            // Coloca os dados nas páginas de perfil e configuração
+            document.getElementById('display-nome').value = nome;
+            document.getElementById('display-email').value = email;
+            document.getElementById('display-data').value = dataNasc;
+
+            // Esconde a tela de login, libera o scroll do mouse e exibe o site
+            document.getElementById('login-overlay').style.display = 'none';
+            document.body.style.overflow = 'auto';
+            document.getElementById('main-content').style.display = 'block';
+
+            // Inicia os gráficos apenas depois que entrar no site
+            startCharts();
+        }
+
+        // BANCO DE DADOS DAS EMPRESAS
+        const empresasPool = [
+            { id: 1, nome: "Pizzaria Bom Sabor", desc: "Massa de fermentação natural e embalagens compostáveis.", local: "Av. Paulista, 1500", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600", promo: "Pizza Grande + Refri: Economize R$15 na devolução!", menu: [{ nome: "Pizza Margherita", desc: "Mussarela e manjericão", preco: "45,00" }, { nome: "Pizza Calabresa", desc: "Calabresa especial", preco: "48,00" }] },
+            { id: 2, nome: "Burger House", desc: "Hambúrgueres artesanais. Desperdício zero de embalagem.", local: "Rua Augusta, 420", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600", promo: "Combo EcoBurger com 20% de Desconto.", menu: [{ nome: "Classic Burger", desc: "Blend 150g", preco: "29,90" }, { nome: "Eco Bacon", desc: "Cheddar cremoso e bacon", preco: "36,90" }] },
+            { id: 3, nome: "Sushi Master", desc: "Culinária japonesa em barcas retornáveis higienizáveis.", local: "Alameda Lorena, 888", img: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=600", promo: "Combo Premium: Ganhe R$ 8,00 devolvendo a barca.", menu: [{ nome: "Combo Salmão Fã", desc: "30 peças variadas", preco: "69,00" }, { nome: "Hot Roll", desc: "10 peças fritas", preco: "24,00" }] },
+            { id: 4, nome: "Fogão Caseiro", desc: "Marmitas em potes de vidro reutilizáveis.", local: "Rua das Flores, 102", img: "https://images.unsplash.com/photo-1541518763669-27fef04b14ea?w=600", promo: "Feijoada: Devolva o pote e ganhe frete grátis.", menu: [{ nome: "Feijoada", desc: "Acompanha arroz e couve", preco: "38,00" }, { nome: "Virado à Paulista", desc: "Tutu e bisteca", preco: "34,00" }] },
+            { id: 5, nome: "Choco Lab", desc: "Bolos entregues em caixas ecológicas lindíssimas.", local: "Rua Vergueiro, 2050", img: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600", promo: "Fatia de Bolo: Resgate por R$ 5,00!", menu: [{ nome: "Bolo de Cenoura", desc: "Com brigadeiro", preco: "14,00" }, { nome: "Caixa Brigadeiros", desc: "Tradicional e ninho", preco: "18,00" }] },
+            { id: 6, nome: "Refresh Sucos", desc: "Sucos prensados a frio em garrafas de vidro.", local: "Av. Brigadeiro", img: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=600", promo: "Suco Verde: R$ 3,00 de desconto trazendo a garrafa.", menu: [{ nome: "Suco Detox", desc: "Couve e abacaxi", preco: "12,00" }, { nome: "Pink Lemonade", desc: "Frutas vermelhas", preco: "11,00" }] },
+            { id: 7, nome: "El Taco Loco", desc: "Tacos e burritos em embalagens de milho.", local: "Rua Mourato, 715", img: "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=600", promo: "Combo 3 Tacos: Ganhe R$ 5,00 de cashback.", menu: [{ nome: "Taco de Chilli", desc: "Chilli e queijo", preco: "24,00" }, { nome: "Burrito Frango", desc: "Frango e cheddar", preco: "32,90" }] },
+            { id: 8, nome: "Pasta Bella", desc: "Massas frescas em potes de fibra de bambu.", local: "Rua Treze de Maio", img: "https://images.unsplash.com/photo-1546549032-9571cd6b27df?w=600", promo: "Lasagna Artesanal com R$ 10 de desconto.", menu: [{ nome: "Lasagna Bolonhesa", desc: "Molho de tomate", preco: "42,00" }, { nome: "Fettuccine Carbonara", desc: "Gema e bacon", preco: "39,00" }] },
+            { id: 9, nome: "Shake Milkshakes", desc: "Milkshakes em copos de silicone retornáveis.", local: "Metrô Santa Cruz", img: "https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=600", promo: "Milkshake 500ml: Ganhe R$ 4,00 devolvendo o copo.", menu: [{ nome: "Ovomaltine", desc: "Baunilha e chocolate", preco: "17,50" }, { nome: "Morango", desc: "Morangos frescos", preco: "16,50" }] },
+            { id: 10, nome: "Green Life Saladas", desc: "Saladas completas cultivadas em estufas orgânicas.", local: "Av. Faria Lima", img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600", promo: "Salada Caesar: Reutilize a saladeira e economize.", menu: [{ nome: "Salada Caesar", desc: "Frango e croutons", preco: "32,00" }, { nome: "Tropical", desc: "Manga e verdes", preco: "29,90" }] },
+            { id: 11, nome: "Central do Pão", desc: "Pães de fermentação natural e sacolas de pano.", local: "Rua Pamplona, 980", img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600", promo: "Combo Café: Desconto com sacola retornável.", menu: [{ nome: "Pão Sourdough", desc: "Miolo macio", preco: "18,00" }, { nome: "Croissant", desc: "Na manteiga", preco: "9,50" }] },
+            { id: 12, nome: "Sultan Kebab", desc: "Culinária árabe clássica com embalagens retornáveis.", local: "Rua Paraíso, 310", img: "https://images.unsplash.com/photo-1561651823-34fed022540e?w=600", promo: "Kebab Carne: Devolva a embalagem e acumule R$3,50.", menu: [{ nome: "Kebab Shawarma", desc: "Carne bovina", preco: "27,00" }, { nome: "Falafel", desc: "Com tahine", preco: "19,00" }] }
+        ];
+
+        // DICIONÁRIO DE IDIOMAS (Agora 100% Completo para todas as telas)
+        const locData = {
+            'pt-br': {
+                nav_home: "Página Inicial", nav_promos: "Promoções do Dia", nav_config: "Configurações", nav_saldo: "Meu Saldo",
+                recommended_title: "Recomendações para Você", history_base: "Baseado no seu histórico de pedidos frequentes.", promos_today: "Ofertas Imperdíveis",
+                countdown_label: "As Promoções do Dia Atualizam em:", promos_exclusive: "Promoções Especiais do Dia",
+                select_lang: "Idioma do Site", info_title: "Informações da Conta", logout: "Sair da Conta", privacy_title: "Política de Privacidade",
+                privacy_text: "No Ecodelivery, levamos a sua privacidade a sério. Coletamos dados básicos de localização e histórico de pedidos exclusivamente para recomendar as melhores empresas ecológicas da sua região e calcular os benefícios do seu Cashback. As fotos e informações do perfil servem unicamente para personalização da sua conta local.",
+                stat_current_balance: "Saldo Atual", stat_returned: "Embalagens Devolvidas", stat_month_earned: "Cashback do Mês", stat_spent: "Gastos do Mês",
+                analytics_title: "Análise Financeira", my_profile: "Meu Perfil",
+                btn_view_profile: "Ver Perfil", btn_order: "Fazer meu pedido"
+            },
+            'pt-pt': {
+                nav_home: "Ecrã Inicial", nav_promos: "Promoções do Dia", nav_config: "Definições", nav_saldo: "O Meu Saldo",
+                recommended_title: "Recomendações para Si", history_base: "Baseado no seu histórico de pedidos frequentes.", promos_today: "Ofertas Imperdíveis",
+                countdown_label: "As Promoções Atualizam em:", promos_exclusive: "Promoções Especiais do Dia",
+                select_lang: "Idioma do Sítio", info_title: "Informações da Conta", logout: "Sair da Conta", privacy_title: "Política de Privacidade",
+                privacy_text: "No Ecodelivery, levamos a sua privacidade a sério. Recolhemos dados básicos de localização e histórico de pedidos exclusivamente para recomendar as melhores empresas ecológicas. As fotos servem unicamente para personalização da sua conta.",
+                stat_current_balance: "Saldo Atual", stat_returned: "Embalagens Devolvidas", stat_month_earned: "Cashback do Mês", stat_spent: "Gastos do Mês",
+                analytics_title: "Análise Financeira", my_profile: "O Meu Perfil",
+                btn_view_profile: "Ver Perfil", btn_order: "Fazer a minha encomenda"
+            },
+            'en': {
+                nav_home: "Home Page", nav_promos: "Daily Deals", nav_config: "Settings", nav_saldo: "My Balance",
+                recommended_title: "Recommended for You", history_base: "Based on your frequent order history.", promos_today: "Unmissable Offers",
+                countdown_label: "Daily Deals Refresh In:", promos_exclusive: "Special Deals of the Day",
+                select_lang: "Website Language", info_title: "Account Information", logout: "Log Out", privacy_title: "Privacy Policy",
+                privacy_text: "At Ecodelivery, we take your privacy seriously. We collect basic location and order history data exclusively to recommend the best eco-friendly companies and calculate your Cashback. Profile photos are used solely to personalize your local account.",
+                stat_current_balance: "Current Balance", stat_returned: "Returned Packages", stat_month_earned: "Month's Cashback", stat_spent: "Month's Expenses",
+                analytics_title: "Financial Analytics", my_profile: "My Profile",
+                btn_view_profile: "View Profile", btn_order: "Place my order"
+            },
+            'es': {
+                nav_home: "Inicio", nav_promos: "Promociones del Día", nav_config: "Ajustes", nav_saldo: "Mi Saldo",
+                recommended_title: "Recomendados para Ti", history_base: "Basado en tu historial de pedidos frecuentes.", promos_today: "Ofertas Imperdibles",
+                countdown_label: "Las Promociones se Actualizan en:", promos_exclusive: "Promociones Especiales del Día",
+                select_lang: "Idioma del Sitio", info_title: "Información de la Cuenta", logout: "Cerrar Sesión", privacy_title: "Política de Privacidad",
+                privacy_text: "En Ecodelivery, tomamos su privacidad en serio. Recopilamos datos de ubicación e historial de pedidos exclusivamente para recomendar las mejores empresas ecológicas y calcular su Cashback. Las fotos sirven únicamente para personalizar su cuenta.",
+                stat_current_balance: "Saldo Actual", stat_returned: "Envases Devueltos", stat_month_earned: "Cashback del Mes", stat_spent: "Gastos del Mes",
+                analytics_title: "Análisis Financiero", my_profile: "Mi Perfil",
+                btn_view_profile: "Ver Perfil", btn_order: "Hacer mi pedido"
+            }
+        };
+
+        let lang = 'pt-br';
+
+        // FUNÇÃO DE ALTERAR O IDIOMA CORRIGIDA
+        function changeLanguage(l) {
+            lang = l;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (locData[l][key]) {
+                    el.innerText = locData[l][key];
+                }
+            });
+            // Altera também a palavra Saldo no Cabeçalho
+            const balanceText = lang === 'en' ? 'Balance:' : 'Saldo:';
+            document.getElementById('user-balance-text').innerText = `${balanceText} R$ 45,50`;
+            
+            // Recarrega os botões de perfil/pedido para o novo idioma
+            renderContainers();
+        }
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('page-active'));
+            document.querySelectorAll('nav ul li a').forEach(l => l.classList.remove('nav-active'));
+            
+            document.getElementById('page-' + pageId).classList.add('page-active');
+            const navLink = document.getElementById('nav-' + pageId);
+            if(navLink) navLink.classList.add('nav-active');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openCompanyProfile(companyId) {
+            const emp = empresasPool.find(e => e.id === companyId);
+            if (!emp) return;
+
+            document.getElementById('company-profile-wrapper').innerHTML = `
+                <div class="profile-container">
+                    <img src="${emp.img}" class="profile-banner">
+                    <div class="profile-details">
+                        <h1 style="font-family:'Comfortaa',sans-serif; font-size:36px; margin-bottom:10px;">${emp.nome}</h1>
+                        <p style="color:#7f8c8d; margin-bottom:20px;">📍 ${emp.local}</p>
+                        <p style="font-size:16px; color:#555; max-width:800px; margin:0 auto 30px auto;">${emp.desc}</p>
+                        <button class="btn-green" style="font-size:16px; padding:15px 50px; display:inline-block; width:auto;" onclick="openCompanyMenu(${emp.id})">Ver Menu Completo</button>
+                    </div>
+                </div>
+            `;
+            switchPage('empresa');
+        }
+
+        function openCompanyMenu(companyId, fromPromo = false) {
+            const emp = empresasPool.find(e => e.id === companyId);
+            if (!emp) return;
+
+            let menuHTML = '';
+            emp.menu.forEach(item => {
+                menuHTML += `
+                    <div class="menu-item">
+                        <div class="menu-item-info">
+                            <h4>${item.nome}</h4>
+                            <p>${item.desc}</p>
+                        </div>
+                        <div class="menu-item-price">R$ ${item.preco}</div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('company-menu-wrapper').innerHTML = `
+                <div class="config-box" style="margin-top:20px;">
+                    <h2 style="border:none; margin-bottom:5px; padding:0; color:var(--primary-color);">Cardápio: ${emp.nome}</h2>
+                    <p style="color:#7f8c8d; margin-bottom:20px;">Adicione itens ao seu pedido para gerar novos cashbacks.</p>
+                    <div class="menu-grid">${menuHTML}</div>
+                </div>
+            `;
+
+            const btnBack = document.getElementById('btn-back-to-profile');
+            if(fromPromo) {
+                btnBack.onclick = () => switchPage('promocoes');
+            } else {
+                btnBack.onclick = () => switchPage('empresa');
+            }
+            switchPage('menu');
+        }
+
+        function createCardElement(emp, btnText, actionClick) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <img src="${emp.img}" class="card-img">
+                <div class="card-body">
+                    <div class="card-title">${emp.nome}</div>
+                    <div class="card-desc">${emp.promo}</div>
+                    <button class="btn-green" onclick="${actionClick}">${btnText}</button>
+                </div>
+            `;
+            return card;
+        }
+
+        function renderContainers() {
+            const txtProfile = locData[lang]['btn_view_profile'];
+            const txtOrder = locData[lang]['btn_order'];
+
+            const recCont = document.getElementById('recommendations-container');
+            recCont.innerHTML = '';
+            [empresasPool[0], empresasPool[1], empresasPool[4]].forEach(emp => {
+                recCont.appendChild(createCardElement(emp, txtProfile, `openCompanyProfile(${emp.id})`));
+            });
+
+            const homeCont = document.getElementById('home-promos-container');
+            homeCont.innerHTML = '';
+            [empresasPool[2], empresasPool[3], empresasPool[7]].forEach(emp => {
+                homeCont.appendChild(createCardElement(emp, txtProfile, `openCompanyProfile(${emp.id})`));
+            });
+
+            const hourIndex = (Math.floor(new Date().getHours() / 2)) % 3; 
+            const activePromos = empresasPool.slice(hourIndex * 4, (hourIndex * 4) + 4);
+
+            const dailyCont = document.getElementById('daily-promos-container');
+            dailyCont.innerHTML = '';
+            activePromos.forEach(emp => {
+                dailyCont.appendChild(createCardElement(emp, txtOrder, `openCompanyMenu(${emp.id}, true)`));
+            });
+        }
+
+        // TIMER DAS PROMOÇÕES
+        setInterval(() => {
+            const now = new Date();
+            const nextCycle = new Date(now);
+            nextCycle.setHours(now.getHours() + (2 - (now.getHours() % 2)), 0, 0, 0); 
+            const diff = nextCycle - now;
+            const hrs = Math.floor(diff / (1000 * 60 * 60)).toString().padStart(2, '0');
+            const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
+            const secs = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
+            document.getElementById('countdown-timer').innerText = `${hrs}:${mins}:${secs}`;
+            if (mins === "00" && secs === "00") renderContainers();
+        }, 1000);
+
+        // FUNÇÃO QUE INICIA OS GRÁFICOS APENAS DEPOIS DE LOGAR (para carregar a animação bonitinha)
+        function startCharts() {
+            const ctxGastos = document.getElementById('gastosChart').getContext('2d');
+            new Chart(ctxGastos, { type: 'bar', data: { labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'], datasets: [{ label: 'Gastos Mensais (R$)', data: [180, 220, 150, 300, 190, 240], backgroundColor: '#e74c3c' }] } });
+
+            const ctxCashback = document.getElementById('cashbackChart').getContext('2d');
+            new Chart(ctxCashback, { type: 'bar', data: { labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'], datasets: [{ label: 'Cashback Resgatado (R$)', data: [10, 15, 8, 25, 12, 15], backgroundColor: '#2ecc71' }] } });
+
+            const ctxCombined = document.getElementById('combinedChart').getContext('2d');
+            new Chart(ctxCombined, { type: 'line', data: { labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'], datasets: [ { label: 'Gastos Totais', data: [180, 220, 150, 300, 190, 240], borderColor: '#e74c3c', tension: 0.3 }, { label: 'Cashback Acumulado', data: [10, 15, 8, 25, 12, 15], borderColor: '#2ecc71', tension: 0.3 } ] } });
+        }
+
+        // CARREGA A BASE DO SITE NO INÍCIO
+        window.onload = function() {
+            renderContainers();
+        };
+    </script>
+</body>
+</html>
